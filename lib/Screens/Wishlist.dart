@@ -1,5 +1,7 @@
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:movcheck/Screens/MovieDetailsPage.dart';
+import 'package:movcheck/providers/theme_provider.dart';
 import 'package:movcheck/providers/wishlist_provider.dart';
 import 'package:provider/provider.dart';
 
@@ -11,7 +13,6 @@ class WishlistPage extends StatefulWidget {
 }
 
 class _WishlistPageState extends State<WishlistPage> {
-  // State variables to manage selection mode
   bool _isSelectionMode = false;
   final Set<int> _selectedMovieIds = {};
 
@@ -30,13 +31,9 @@ class _WishlistPageState extends State<WishlistPage> {
         } else {
           _selectedMovieIds.add(movieId);
         }
-        // Exit selection mode if no items are selected
-        if (_selectedMovieIds.isEmpty) {
-          _isSelectionMode = false;
-        }
+        if (_selectedMovieIds.isEmpty) _isSelectionMode = false;
       });
     } else {
-      // Default navigation behavior
       Navigator.push(
         context,
         MaterialPageRoute(
@@ -54,12 +51,9 @@ class _WishlistPageState extends State<WishlistPage> {
   }
 
   void _deleteSelected() {
-    final wishlistProvider = Provider.of<WishlistProvider>(
-      context,
-      listen: false,
-    );
+    final provider = Provider.of<WishlistProvider>(context, listen: false);
     for (int id in _selectedMovieIds) {
-      wishlistProvider.removeFromWishlist(id);
+      provider.removeFromWishlist(id);
     }
     _cancelSelection();
   }
@@ -68,88 +62,173 @@ class _WishlistPageState extends State<WishlistPage> {
   Widget build(BuildContext context) {
     final wishlistProvider = Provider.of<WishlistProvider>(context);
     final wishlist = wishlistProvider.wishlist;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = context.watch<ThemeProvider>().accent;
 
     return Scaffold(
       body: Stack(
         children: [
           CustomScrollView(
             slivers: [
-              _buildSliverAppBar(wishlistProvider),
+              // ── Glass App Bar ──────────────────────────────────────────────
+              SliverAppBar(
+                expandedHeight: 100.0,
+                pinned: true,
+                backgroundColor: Colors.transparent,
+                leading: _isSelectionMode
+                    ? IconButton(
+                        icon: const Icon(Icons.close_rounded),
+                        onPressed: _cancelSelection,
+                      )
+                    : null,
+                flexibleSpace: ClipRect(
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: isDark
+                            ? Colors.black.withValues(alpha: 0.3)
+                            : Colors.white.withValues(alpha: 0.55),
+                      ),
+                      child: FlexibleSpaceBar(
+                        titlePadding:
+                            const EdgeInsets.only(left: 20, bottom: 16),
+                        title: Text(
+                          _isSelectionMode
+                              ? '${_selectedMovieIds.length} selected'
+                              : 'Watchlist',
+                          style: TextStyle(
+                            fontFamily: 'ClashDisplay',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 34,
+                            color: isDark ? const Color(0xFFECECF8) : const Color(0xFF1A1A2E),
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // ── Content ────────────────────────────────────────────────────
               wishlist.isEmpty
-                  ? const SliverFillRemaining(
+                  ? SliverFillRemaining(
                       child: Center(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Icon(
-                              Icons.favorite_outline,
-                              size: 60,
-                              color: Colors.grey,
+                              Icons.favorite_outline_rounded,
+                              size: 64,
+                              color: accent.primary.withValues(alpha: 0.4),
                             ),
-                            SizedBox(height: 16),
+                            const SizedBox(height: 16),
                             Text(
-                              'Your wishlist is empty.',
-                              style: TextStyle(
-                                fontSize: 18,
-                                color: Colors.grey,
-                              ),
+                              'Your watchlist is empty.',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodyMedium
+                                  ?.copyWith(
+                                    color: Theme.of(context).hintColor,
+                                  ),
                             ),
                           ],
                         ),
                       ),
                     )
                   : SliverPadding(
-                      padding: const EdgeInsets.all(16.0),
+                      padding:
+                          const EdgeInsets.fromLTRB(16, 16, 16, 110),
                       sliver: SliverGrid(
                         gridDelegate:
                             const SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: 2,
-                              childAspectRatio: 2 / 3,
-                              crossAxisSpacing: 0,
-                              mainAxisSpacing: 10,
-                            ),
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final movie = wishlist[index];
-                          final isSelected = _selectedMovieIds.contains(
-                            movie['id'],
-                          );
-                          return _WishlistItem(
-                            movie: movie,
-                            isSelected: isSelected,
-                            onTap: () => _onTap(movie['id']),
-                            onLongPress: () => _onLongPress(movie['id']),
-                          );
-                        }, childCount: wishlist.length),
+                          crossAxisCount: 2,
+                          childAspectRatio: 2.2 / 3,
+                          crossAxisSpacing: 10,
+                          mainAxisSpacing: 12,
+                        ),
+                        delegate: SliverChildBuilderDelegate(
+                          (context, index) {
+                            final movie = wishlist[index];
+                            final isSelected = _selectedMovieIds
+                                .contains(movie['id']);
+                            return _WishlistItem(
+                              movie: movie,
+                              isSelected: isSelected,
+                              accent: accent,
+                              onTap: () => _onTap(movie['id']),
+                              onLongPress: () =>
+                                  _onLongPress(movie['id']),
+                            );
+                          },
+                          childCount: wishlist.length,
+                        ),
                       ),
                     ),
             ],
           ),
 
+          // ── Glass Delete FAB ───────────────────────────────────────────────
           AnimatedOpacity(
-            opacity: _isSelectionMode ? 1 : 0,
-            duration: Duration(milliseconds: 300),
-            child: Align(
-              alignment: AlignmentGeometry.xy(0.8, 0.7),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).primaryColor,
+            opacity: _isSelectionMode ? 1.0 : 0.0,
+            duration: const Duration(milliseconds: 300),
+            child: AnimatedSlide(
+              offset:
+                  _isSelectionMode ? Offset.zero : const Offset(0, 0.3),
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOutCubic,
+              child: Align(
+                alignment: const Alignment(0.75, 0.80),
+                child: ClipRRect(
                   borderRadius: BorderRadius.circular(30),
-                ),
-
-                height: 60,
-                width: 130,
-                child: ElevatedButton(
-                  onPressed: _deleteSelected,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      const Icon(Icons.delete_outline, size: 23),
-                      Text(
-                        "Delete",
-                        style: TextStyle(fontFamily: 'Product', fontSize: 16),
+                  child: BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                    child: GestureDetector(
+                      onTap: _deleteSelected,
+                      child: Container(
+                        height: 54,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 24, vertical: 0),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(30),
+                          color: Theme.of(context)
+                              .colorScheme
+                              .error
+                              .withValues(alpha: 0.85),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.15),
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .error
+                                  .withValues(alpha: 0.4),
+                              blurRadius: 20,
+                              offset: const Offset(0, 6),
+                            ),
+                          ],
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.delete_outline_rounded,
+                                color: Colors.white, size: 20),
+                            SizedBox(width: 8),
+                            Text(
+                              'Delete',
+                              style: TextStyle(
+                                fontFamily: 'ClashDisplay',
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.white,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -159,44 +238,21 @@ class _WishlistPageState extends State<WishlistPage> {
       ),
     );
   }
-
-  Widget _buildSliverAppBar(WishlistProvider wishlistProvider) {
-    return SliverAppBar(
-      expandedHeight: 97.0,
-      pinned: true,
-
-      // Show different actions based on selection mode
-      flexibleSpace: FlexibleSpaceBar(
-        title: Text(
-          _isSelectionMode
-              ? '${_selectedMovieIds.length} selected'
-              : 'Watchlist',
-          style: TextStyle(
-            fontFamily: 'ClashDisplay',
-            fontWeight: FontWeight.bold,
-            fontSize: 39,
-            color: Theme.of(context).appBarTheme.foregroundColor,
-          ),
-        ),
-        centerTitle: false,
-        titlePadding: const EdgeInsets.only(left: 16, bottom: 16),
-      ),
-    );
-  }
 }
 
-/// A custom widget for displaying a movie in the wishlist grid.
 class _WishlistItem extends StatelessWidget {
   final Map<String, dynamic> movie;
   final bool isSelected;
   final VoidCallback onTap;
   final VoidCallback onLongPress;
+  final dynamic accent;
 
   const _WishlistItem({
     required this.movie,
     required this.isSelected,
     required this.onTap,
     required this.onLongPress,
+    required this.accent,
   });
 
   @override
@@ -204,40 +260,51 @@ class _WishlistItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       onLongPress: onLongPress,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(12),
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            // Movie Poster
-            Image.network(
-              'https://image.tmdb.org/t/p/w500${movie['poster_path']}',
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return Container(
-                  color: Theme.of(context).colorScheme.surfaceVariant,
-                  child: const Center(
-                    child: Icon(Icons.movie_creation_outlined),
-                  ),
-                );
-              },
-            ),
-            // Animated overlay for selection
-            AnimatedOpacity(
-              duration: const Duration(milliseconds: 200),
-              opacity: isSelected ? 1.0 : 0.0,
-              child: Container(
-                color: Theme.of(context).primaryColor.withOpacity(0.5),
-                child: const Center(
-                  child: Icon(
-                    Icons.check_circle,
-                    color: Colors.white,
-                    size: 40,
+      child: AnimatedScale(
+        scale: isSelected ? 0.95 : 1.0,
+        duration: const Duration(milliseconds: 200),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(16),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Image.network(
+                'https://image.tmdb.org/t/p/w500${movie['poster_path']}',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => Container(
+                  color:
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
+                  child: Center(
+                    child: Icon(
+                      Icons.movie_creation_outlined,
+                      color: Theme.of(context).hintColor,
+                    ),
                   ),
                 ),
               ),
-            ),
-          ],
+              AnimatedOpacity(
+                duration: const Duration(milliseconds: 200),
+                opacity: isSelected ? 1.0 : 0.0,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: accent.primary.withValues(alpha: 0.55),
+                    border: Border.all(
+                      color: accent.primary,
+                      width: 2,
+                    ),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Center(
+                    child: Icon(
+                      Icons.check_circle_rounded,
+                      color: Colors.white,
+                      size: 44,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

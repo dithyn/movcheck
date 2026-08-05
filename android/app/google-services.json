@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1080513433928",
+    "project_id": "movcheck-8b5cb",
+    "storage_bucket": "movcheck-8b5cb.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1080513433928:android:4dfcfdc5f82619e282a37d",
+        "android_client_info": {
+          "package_name": "com.example.movcheck"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCNKVwAW7ZZ73gzHB7-cdVnJdba7KZC5B4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
