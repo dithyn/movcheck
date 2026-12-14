@@ -4,7 +4,9 @@ import 'package:movcheck/Screens/Homescreen.dart';
 import 'package:movcheck/Screens/Searchpage.dart';
 import 'package:movcheck/Screens/Wishlist.dart';
 import 'package:movcheck/Screens/Accounts.dart';
-import 'package:movcheck/Screens/categories_page.dart'; // Import the new page
+import 'package:movcheck/Screens/categories_page.dart';
+import 'package:movcheck/providers/theme_provider.dart';
+import 'package:provider/provider.dart';
 
 class Mainlayout extends StatefulWidget {
   const Mainlayout({super.key});
@@ -15,19 +17,31 @@ class Mainlayout extends StatefulWidget {
 class _Layoutstate extends State<Mainlayout> {
   int _selectedIndex = 0;
 
-  // UPDATED: Added CategoriesPage to the list
   static const List<Widget> _pages = <Widget>[
     HomeScreen(),
     SearchPage(),
-    CategoriesPage(), // New page
+    CategoriesPage(),
     WishlistPage(),
     AccountPage(),
   ];
 
-  void _onItemTapped(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+  void _onItemTapped(int index) => setState(() => _selectedIndex = index);
+
+  IconData _getFallbackIcon(int index) {
+    switch (index) {
+      case 0:
+        return Icons.home_rounded;
+      case 1:
+        return Icons.search_rounded;
+      case 2:
+        return Icons.grid_view_rounded;
+      case 3:
+        return Icons.favorite_rounded;
+      case 4:
+        return Icons.person_rounded;
+      default:
+        return Icons.circle;
+    }
   }
 
   @override
@@ -37,69 +51,92 @@ class _Layoutstate extends State<Mainlayout> {
       body: Stack(
         children: [
           _pages.elementAt(_selectedIndex),
-          Align(alignment: Alignment.bottomCenter, child: _buildCustomNavBar()),
+          Align(alignment: Alignment.bottomCenter, child: _buildNavBar()),
         ],
       ),
     );
   }
 
-  Widget _buildCustomNavBar() {
-    final double screenWidth = MediaQuery.of(context).size.width;
-    final double navBarWidth = screenWidth - 40; // Adjusted width for 5 items
-    final double itemWidth = navBarWidth / _pages.length;
+  Widget _buildNavBar() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = context.watch<ThemeProvider>().accent;
+    final width = MediaQuery.of(context).size.width - 40;
+    final itemWidth = width / 5;
 
     return Container(
-      height: 70,
-      width: navBarWidth,
-      margin: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(50),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
+      height: 68,
+      width: width,
+      margin: const EdgeInsets.only(bottom: 20, left: 20, right: 20),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(50),
+        borderRadius: BorderRadius.circular(34),
         child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 10.0, sigmaY: 10.0),
+          filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
           child: Container(
-            color:
-                (Theme.of(context).bottomNavigationBarTheme.backgroundColor ??
-                        Theme.of(context).colorScheme.surface)
-                    .withOpacity(0.7),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? const Color(0xFF161728).withValues(alpha: 0.85)
+                  : Colors.white.withValues(alpha: 0.90),
+              borderRadius: BorderRadius.circular(34),
+              border: Border.all(
+                color: isDark
+                    ? Colors.white.withValues(alpha: 0.10)
+                    : Colors.black.withValues(alpha: 0.06),
+                width: 1,
+              ),
+              boxShadow: isDark
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.40),
+                        blurRadius: 24,
+                        offset: const Offset(0, 8),
+                      ),
+                    ]
+                  : [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.08),
+                        blurRadius: 20,
+                        offset: const Offset(0, 4),
+                      ),
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.04),
+                        blurRadius: 6,
+                        offset: const Offset(0, 1),
+                      ),
+                    ],
+            ),
             child: Stack(
               alignment: Alignment.center,
               children: [
                 AnimatedPositioned(
-                  duration: const Duration(milliseconds: 250),
-                  curve: Curves.easeInOut,
-                  left: _selectedIndex * itemWidth,
-                  top: 0,
-                  height: 70,
-                  width: itemWidth,
+                  duration: const Duration(milliseconds: 270),
+                  curve: Curves.easeInOutCubic,
+                  left: _selectedIndex * itemWidth + 6,
+                  top: 8,
+                  height: 52,
+                  width: itemWidth - 12,
                   child: Container(
-                    margin: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withOpacity(0.2),
-                      borderRadius: BorderRadius.circular(50),
+                      borderRadius: BorderRadius.circular(26),
+                      color: isDark
+                          ? accent.primary.withValues(alpha: 0.20)
+                          : accent.primary.withValues(alpha: 0.10),
+                      border: Border.all(
+                        color: isDark
+                            ? accent.primary.withValues(alpha: 0.30)
+                            : accent.primary.withValues(alpha: 0.20),
+                        width: 1,
+                      ),
                     ),
                   ),
                 ),
-                // UPDATED: Added new nav item
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceAround,
                   children: [
-                    _buildNavItem(Icons.home_rounded, 0),
-                    _buildNavItem(Icons.search_rounded, 1),
-                    _buildNavItem(Icons.category_outlined, 2), // New icon
-                    _buildNavItem(Icons.favorite_border_rounded, 3),
-                    _buildNavItem(Icons.person_outline_rounded, 4),
+                    _navItem('fonts/home.png', 0),
+                    _navItem('fonts/search.png', 1),
+                    _navItem('fonts/category.png', 2),
+                    _navItem('fonts/love.png', 3),
+                    _navItem('fonts/user.png', 4),
                   ],
                 ),
               ],
@@ -110,21 +147,39 @@ class _Layoutstate extends State<Mainlayout> {
     );
   }
 
-  Widget _buildNavItem(IconData icon, int index) {
-    bool isSelected = _selectedIndex == index;
+  Widget _navItem(String icon, int index) {
+    final isSelected = _selectedIndex == index;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = context.watch<ThemeProvider>().accent;
+
     return Expanded(
       child: GestureDetector(
         onTap: () => _onItemTapped(index),
         behavior: HitTestBehavior.translucent,
         child: Center(
-          child: Icon(
-            icon,
-            size: 28,
-            color: isSelected
-                ? Theme.of(context).bottomNavigationBarTheme.selectedItemColor
-                : Theme.of(
-                    context,
-                  ).bottomNavigationBarTheme.unselectedItemColor,
+          child: AnimatedScale(
+            scale: isSelected ? 1.12 : 1.0,
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutBack,
+            child: Image.asset(
+              icon,
+              height: 22,
+              width: 22,
+              color: isSelected
+                  ? accent.primary
+                  : isDark
+                      ? Colors.white.withValues(alpha: 0.40)
+                      : Colors.black.withValues(alpha: 0.30),
+              errorBuilder: (context, error, stackTrace) => Icon(
+                _getFallbackIcon(index),
+                size: 22,
+                color: isSelected
+                    ? accent.primary
+                    : isDark
+                        ? Colors.white.withValues(alpha: 0.40)
+                        : Colors.black.withValues(alpha: 0.30),
+              ),
+            ),
           ),
         ),
       ),
