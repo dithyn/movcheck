@@ -28,7 +28,7 @@ class _GenreResultsPageState extends State<GenreResultsPage> {
 
   Future<void> _fetchMoviesByGenre() async {
     try {
-      final data = await api.discoverMovies(genreId: widget.genreId);
+      final data = await api.getMoviesByGenre(widget.genreId);
       if (mounted) {
         setState(() {
           _movies = data['results'];
@@ -49,26 +49,23 @@ class _GenreResultsPageState extends State<GenreResultsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: CustomScrollView(
-        physics: const ClampingScrollPhysics(),
         slivers: [
           SliverAppBar(
+            expandedHeight: 70,
+
+            collapsedHeight: 60,
             title: Text(
               widget.genreName,
               style: TextStyle(
-                fontFamily: 'ClashDisplay',
                 fontSize: 40,
+                fontFamily: 'ClashDisplay',
                 fontWeight: FontWeight.bold,
               ),
             ),
-            pinned: true,
           ),
           _isLoading
               ? const SliverFillRemaining(
                   child: Center(child: CircularProgressIndicator()),
-                )
-              : _movies.isEmpty
-              ? const SliverFillRemaining(
-                  child: Center(child: Text('No movies found for this genre.')),
                 )
               : SliverPadding(
                   padding: const EdgeInsets.all(16.0),
@@ -77,15 +74,14 @@ class _GenreResultsPageState extends State<GenreResultsPage> {
                         const SliverGridDelegateWithFixedCrossAxisCount(
                           crossAxisCount: 2,
                           childAspectRatio: 2 / 3,
-                          crossAxisSpacing: 12,
-                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 0,
+                          mainAxisSpacing: 10,
                         ),
                     delegate: SliverChildBuilderDelegate((context, index) {
                       final movie = _movies[index];
                       return MoviePoster(
-                        contentId: movie['id'],
+                        movieId: movie['id'],
                         posterPath: movie['poster_path'],
-                        contentType: ContentType.movie,
                         quality: ImageQuality.standard,
                       );
                     }, childCount: _movies.length),
